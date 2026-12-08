@@ -1,5 +1,6 @@
 @echo off
 setlocal EnableDelayedExpansion
+cd /d "%~dp0"
 
 REM Duong dan SQLite backup mac dinh (co the ghi de trong .env)
 set "SQLITE_DB_PATH=%~dp0database\tram_barie_backup.db"
