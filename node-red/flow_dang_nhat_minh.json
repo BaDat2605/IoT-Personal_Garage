@@ -265,45 +265,10 @@
         "module": "module"
       }
     ],
-    "func": "flow.set('parking_status', 'GREEN');\nflow.set('barie_state', 'CLOSED');\nflow.set('barie_text', 'ĐANG ĐÓNG');\nflow.set('last_ir', 0);\nflow.set('ts_lux', 0);\nflow.set('ts_entry', '—');\nflow.set('cloud_history', []);\nflow.set('logged_user', null);\nflow.set('logged_role', '');\nflow.set('logged_email', '');\nflow.set('active_device_id', null);\nflow.set('kicked_device', null);\nflow.set('socket_devices', {});\nflow.set('pending_reg_otps', {});\nflow.set('email_last', 'Chưa có sự cố');\nflow.set('auth_view', 'login');\nflow.set('auth_error', '');\nflow.set('auth_success', '');\n\n// Đọc cấu hình .env (ưu tiên env.get, dự phòng đọc trực tiếp file .env)\nconst cfg = {};\nfor (const p of ['d:\\\\HCMUS\\\\IOT\\\\pro\\\\.env', '.env']) {\n    try {\n        if (fs.existsSync(p)) {\n            const lines = fs.readFileSync(p, 'utf8').split(/\\r?\\n/);\n            for (const raw of lines) {\n                const line = raw.trim();\n                if (!line || line.startsWith('#')) continue;\n                const idx = line.indexOf('=');\n                if (idx > 0) {\n                    cfg[line.slice(0, idx).trim()] = line.slice(idx + 1).trim();\n                }\n            }\n            break;\n        }\n    } catch (e) {}\n}\nflow.set('env_cfg', cfg);\n\n// Load an toàn node:sqlite (tránh crash trên Node.js < v22.5)\nlet sqliteMod = null;\ntry {\n    sqliteMod = moduleMod.createRequire('d:\\\\HCMUS\\\\IOT\\\\pro\\\\package.json')('node:sqlite');\n} catch (e) {\n    node.warn('[SQLite] node:sqlite không khả dụng trên phiên bản Node.js này — bỏ qua nhánh dự phòng SQLite.');\n}\nflow.set('sqlite_mod', sqliteMod);\n\n// Khôi phục lịch sử Cloud gần nhất từ SQLite (không bị mất khi đăng nhập lại / khởi động lại)\nif (sqliteMod) {\n    try {\n        const dbPath = env.get('SQLITE_DB_PATH') || cfg.SQLITE_DB_PATH || 'd:\\\\HCMUS\\\\IOT\\\\pro\\\\database\\\\tram_barie_backup.db';\n        const db = new sqliteMod.DatabaseSync(dbPath);\n        db.exec(\"CREATE TABLE IF NOT EXISTS sensor_logs (id INTEGER PRIMARY KEY AUTOINCREMENT, event TEXT NOT NULL, lux REAL DEFAULT 0, busy INTEGER DEFAULT 0, created_at TEXT DEFAULT (datetime('now', 'localtime')))\");\n        try {\n            const cols = db.prepare('PRAGMA table_info(users)').all();\n            if (cols.length > 0 && !cols.some(c => c.name === 'email')) {\n                db.exec('ALTER TABLE users ADD COLUMN email TEXT');\n            }\n        } catch (e2) {}\n        const rows = db.prepare('SELECT event, lux, created_at FROM sensor_logs ORDER BY id DESC LIMIT 6').all();\n        db.close();\n        const hist = rows.map(r => ({ time: r.created_at || '', event: r.event || '', lux: r.lux || 0 }));\n        flow.set('cloud_history', hist);\n        const cloudRow = rows.find(r => /^Cloud #(\\d+)/.test(r.event || ''));\n        if (cloudRow) {\n            const m = cloudRow.event.match(/^Cloud #(\\d+)/);\n            if (m) flow.set('ts_entry', m[1]);\n        }\n    } catch (e) {\n        node.warn('[SQLite] Không đọc được lịch sử cũ: ' + e.message);\n    }\n}\n\n// Chuẩn bị đồng bộ thêm lịch sử từ bảng sensor_logs trên Supabase (nếu có)\nconst SUPABASE_URL = (env.get('SUPABASE_URL') || cfg.SUPABASE_URL || '').trim().replace(/\\/+$/, '');\nconst SUPABASE_KEY = (env.get('SUPABASE_ANON_KEY') || cfg.SUPABASE_ANON_KEY || '').trim();\nif (SUPABASE_URL && !SUPABASE_URL.includes('YOUR_PROJECT') && SUPABASE_KEY && !SUPABASE_KEY.includes('YOUR_SUPABASE')) {\n    const reqMsg = {\n        method: 'GET',\n        requestTimeout: 8000,\n        url: `${SUPABASE_URL}/rest/v1/sensor_logs?select=event,lux,busy,created_at&order=id.desc&limit=6`,\n        headers: SUPABASE_KEY.startsWith('sb_publishable_') ? { 'apikey': SUPABASE_KEY, 'Accept-Encoding': 'identity' } : { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}`, 'Accept-Encoding': 'identity' }\n    };\n    return [msg, reqMsg];\n}\nreturn [msg, null];",
-    "outputs": 2,
+    "func": "flow.set('parking_status', 'GREEN');\nflow.set('barie_state', 'CLOSED');\nflow.set('barie_text', 'ĐANG ĐÓNG');\nflow.set('last_ir', 0);\nflow.set('ts_lux', 0);\nflow.set('ts_entry', '—');\nflow.set('cloud_history', []);\nflow.set('logged_user', null);\nflow.set('logged_role', '');\nflow.set('logged_email', '');\nflow.set('active_device_id', null);\nflow.set('kicked_device', null);\nflow.set('socket_devices', {});\nflow.set('pending_reg_otps', {});\nflow.set('email_last', 'Chưa có sự cố');\nflow.set('auth_view', 'login');\nflow.set('auth_error', '');\nflow.set('auth_success', '');\n\n// Đọc cấu hình .env (ưu tiên env.get, dự phòng đọc trực tiếp file .env)\nconst cfg = {};\nfor (const p of ['d:\\\\HCMUS\\\\IOT\\\\pro\\\\.env', '.env']) {\n    try {\n        if (fs.existsSync(p)) {\n            const lines = fs.readFileSync(p, 'utf8').split(/\\r?\\n/);\n            for (const raw of lines) {\n                const line = raw.trim();\n                if (!line || line.startsWith('#')) continue;\n                const idx = line.indexOf('=');\n                if (idx > 0) {\n                    cfg[line.slice(0, idx).trim()] = line.slice(idx + 1).trim();\n                }\n            }\n            break;\n        }\n    } catch (e) {}\n}\nflow.set('env_cfg', cfg);\n\n// Load an toàn node:sqlite (tránh crash trên Node.js < v22.5)\nlet sqliteMod = null;\ntry {\n    sqliteMod = moduleMod.createRequire('d:\\\\HCMUS\\\\IOT\\\\pro\\\\package.json')('node:sqlite');\n} catch (e) {\n    node.warn('[SQLite] node:sqlite không khả dụng trên phiên bản Node.js này — bỏ qua nhánh dự phòng SQLite.');\n}\nflow.set('sqlite_mod', sqliteMod);\n\n// Khôi phục lịch sử Cloud gần nhất từ SQLite (không bị mất khi đăng nhập lại / khởi động lại)\nif (sqliteMod) {\n    try {\n        const dbPath = env.get('SQLITE_DB_PATH') || cfg.SQLITE_DB_PATH || 'd:\\\\HCMUS\\\\IOT\\\\pro\\\\database\\\\tram_barie_backup.db';\n        const db = new sqliteMod.DatabaseSync(dbPath);\n        db.exec(\"CREATE TABLE IF NOT EXISTS sensor_logs (id INTEGER PRIMARY KEY AUTOINCREMENT, event TEXT NOT NULL, lux REAL DEFAULT 0, busy INTEGER DEFAULT 0, created_at TEXT DEFAULT (datetime('now', 'localtime')))\");\n        try {\n            const cols = db.prepare('PRAGMA table_info(users)').all();\n            if (cols.length > 0 && !cols.some(c => c.name === 'email')) {\n                db.exec('ALTER TABLE users ADD COLUMN email TEXT');\n            }\n        } catch (e2) {}\n        const rows = db.prepare('SELECT event, lux, created_at FROM sensor_logs ORDER BY id DESC LIMIT 6').all();\n        db.close();\n        const hist = rows.map(r => ({ time: r.created_at || '', event: r.event || '', lux: r.lux || 0 }));\n        flow.set('cloud_history', hist);\n        const cloudRow = rows.find(r => /^Cloud #(\\d+)/.test(r.event || ''));\n        if (cloudRow) {\n            const m = cloudRow.event.match(/^Cloud #(\\d+)/);\n            if (m) flow.set('ts_entry', m[1]);\n        }\n    } catch (e) {\n        node.warn('[SQLite] Không đọc được lịch sử cũ: ' + e.message);\n    }\n}\nreturn msg;",
+    "outputs": 1,
     "x": 750,
     "y": 40,
-    "wires": [
-      [
-        "fn_state_sync_mf"
-      ],
-      [
-        "http_supa_log_get_mf"
-      ]
-    ]
-  },
-  {
-    "id": "http_supa_log_get_mf",
-    "type": "http request",
-    "z": "tab_minh_final",
-    "name": "GET sensor_logs Supabase",
-    "method": "use",
-    "ret": "obj",
-    "paytoqs": "ignore",
-    "url": "",
-    "x": 1000,
-    "y": 20,
-    "wires": [
-      [
-        "fn_sync_supa_logs_mf"
-      ]
-    ]
-  },
-  {
-    "id": "fn_sync_supa_logs_mf",
-    "type": "function",
-    "z": "tab_minh_final",
-    "name": "Nạp lịch sử Supabase -> UI",
-    "func": "if (msg.statusCode === 200 && Array.isArray(msg.payload) && msg.payload.length > 0) {\n    const hist = msg.payload.slice(0, 6).map(r => {\n        let ts = '';\n        try {\n            const d = new Date(r.created_at);\n            ts = d.toLocaleDateString('vi-VN', {timeZone:'Asia/Ho_Chi_Minh', day:'2-digit', month:'2-digit'}) + ' ' + d.toLocaleTimeString('vi-VN', {timeZone:'Asia/Ho_Chi_Minh', hour:'2-digit', minute:'2-digit', second:'2-digit'});\n        } catch (e) { ts = String(r.created_at || ''); }\n        return { time: ts, event: r.event || '', lux: Number(r.lux || 0) };\n    });\n    flow.set('cloud_history', hist);\n    const cloudRow = hist.find(r => /^Cloud #(\\d+)/.test(r.event || ''));\n    if (cloudRow) {\n        const m = cloudRow.event.match(/^Cloud #(\\d+)/);\n        if (m) flow.set('ts_entry', m[1]);\n    }\n    return {};\n}\nreturn null;",
-    "outputs": 1,
-    "x": 1220,
-    "y": 20,
     "wires": [
       [
         "fn_state_sync_mf"
@@ -801,32 +766,15 @@
     "id": "fn_save_history_mf",
     "type": "function",
     "z": "tab_minh_final",
-    "name": "Lưu lịch sử Cloud (SQLite + Supabase + UI)",
-    "func": "const item = msg.payload || {};\nconst now = new Date();\nconst ts = now.toLocaleDateString('vi-VN', {day:'2-digit',month:'2-digit'}) + ' ' + now.toLocaleTimeString('vi-VN', {hour:'2-digit',minute:'2-digit',second:'2-digit'});\nconst ev = String(item.event || 'Sự kiện');\nconst lux = Number(item.lux || 0);\nconst busy = Number(item.busy || 0);\n\nlet hist = flow.get('cloud_history') || [];\nhist.unshift({ time: ts, event: ev, lux: lux });\nflow.set('cloud_history', hist.slice(0, 6));\n\nconst cfg = flow.get('env_cfg') || {};\nconst sqliteMod = flow.get('sqlite_mod');\nif (sqliteMod) {\n    try {\n        const dbPath = env.get('SQLITE_DB_PATH') || cfg.SQLITE_DB_PATH || 'd:\\\\HCMUS\\\\IOT\\\\pro\\\\database\\\\tram_barie_backup.db';\n        const db = new sqliteMod.DatabaseSync(dbPath);\n        db.prepare('INSERT INTO sensor_logs (event, lux, busy, created_at) VALUES (?, ?, ?, ?)').run(ev, lux, busy, ts);\n        db.close();\n    } catch (e) {\n        node.warn('[SQLite] Lỗi ghi sensor_logs: ' + e.message);\n    }\n}\n\nconst SUPABASE_URL = (env.get('SUPABASE_URL') || cfg.SUPABASE_URL || '').trim().replace(/\\/+$/, '');\nconst SUPABASE_KEY = (env.get('SUPABASE_ANON_KEY') || cfg.SUPABASE_ANON_KEY || '').trim();\nlet supaMsg = null;\nif (SUPABASE_URL && !SUPABASE_URL.includes('YOUR_PROJECT') && SUPABASE_KEY && !SUPABASE_KEY.includes('YOUR_SUPABASE')) {\n    supaMsg = {\n        method: 'POST',\n        requestTimeout: 8000,\n        url: `${SUPABASE_URL}/rest/v1/sensor_logs`,\n        headers: SUPABASE_KEY.startsWith('sb_publishable_') ? {\n            'apikey': SUPABASE_KEY,\n            'Content-Type': 'application/json',\n            'Accept-Encoding': 'identity'\n        } : {\n            'apikey': SUPABASE_KEY,\n            'Authorization': `Bearer ${SUPABASE_KEY}`,\n            'Content-Type': 'application/json',\n            'Accept-Encoding': 'identity'\n        },\n        payload: { event: ev, lux: lux, busy: busy }\n    };\n}\nreturn [{}, supaMsg];",
-    "outputs": 2,
+    "name": "Lưu lịch sử Cloud (SQLite + UI)",
+    "func": "const item = msg.payload || {};\nconst now = new Date();\nconst ts = now.toLocaleDateString('vi-VN', {day:'2-digit',month:'2-digit'}) + ' ' + now.toLocaleTimeString('vi-VN', {hour:'2-digit',minute:'2-digit',second:'2-digit'});\nconst ev = String(item.event || 'Sự kiện');\nconst lux = Number(item.lux || 0);\nconst busy = Number(item.busy || 0);\n\nlet hist = flow.get('cloud_history') || [];\nhist.unshift({ time: ts, event: ev, lux: lux });\nflow.set('cloud_history', hist.slice(0, 6));\n\nconst cfg = flow.get('env_cfg') || {};\nconst sqliteMod = flow.get('sqlite_mod');\nif (sqliteMod) {\n    try {\n        const dbPath = env.get('SQLITE_DB_PATH') || cfg.SQLITE_DB_PATH || 'd:\\\\HCMUS\\\\IOT\\\\pro\\\\database\\\\tram_barie_backup.db';\n        const db = new sqliteMod.DatabaseSync(dbPath);\n        db.prepare('INSERT INTO sensor_logs (event, lux, busy, created_at) VALUES (?, ?, ?, ?)').run(ev, lux, busy, ts);\n        db.close();\n    } catch (e) {\n        node.warn('[SQLite] Lỗi ghi sensor_logs: ' + e.message);\n    }\n}\nreturn {};",
+    "outputs": 1,
     "x": 1170,
     "y": 540,
     "wires": [
       [
         "fn_state_sync_mf"
-      ],
-      [
-        "http_supa_log_post_mf"
       ]
-    ]
-  },
-  {
-    "id": "http_supa_log_post_mf",
-    "type": "http request",
-    "z": "tab_minh_final",
-    "name": "POST sensor_logs Supabase",
-    "method": "use",
-    "ret": "txt",
-    "url": "",
-    "x": 1440,
-    "y": 540,
-    "wires": [
-      []
     ]
   },
   {
