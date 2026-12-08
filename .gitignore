@@ -1,0 +1,26 @@
+# Environment & secret files
+.env
+.env.*
+!.env.example
+*.local
+
+# Local SQLite database & runtime files
+database/*.db
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Node-RED runtime & credential backups
+*_cred.json
+*.backup
+.config.*.json
+
+# Node, logs, OS & IDE noise
+node_modules/
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
