@@ -1,4 +1,4 @@
-# TRẠM BARIE THÔNG MINH — NHÓM 23 (ĐẶNG NHẬT MINH)
+# TRẠM BARIE THÔNG MINH — NHÓM 23 
 
 ## 1. Tổng quan 4 chức năng
 - **ID 2 (Servo SG90):** Duy nhất 1 nút `MỞ CỔNG` (90°), tự động đóng (0°) khi xe đi qua cảm biến `IR`.
