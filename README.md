@@ -12,3 +12,7 @@
 - `docs/mqtt_api_contract.json` — Chuẩn MQTT topic & payload JSON
 - `docs/cau_hoi_hoc_thuat_bao_ve.md` — Câu hỏi học thuật bảo vệ đồ án
 - `docs/prompts_su_dung.md` — Tổng hợp prompt đã sử dụng
+
+## 3. Chạy Node-RED
+- Cài Node.js và npm, sau đó cài Node-RED bằng `npm install -g node-red`.
+- Chạy `start_nodered.cmd` để nạp flow. Nếu vừa cài Node-RED mà Windows chưa nhận lệnh, hãy mở terminal mới rồi chạy lại.

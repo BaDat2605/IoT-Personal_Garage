@@ -18,4 +18,12 @@ if exist "%~dp0.env" (
     echo [INFO] Chua co file .env - dang dung SQLite backup: %SQLITE_DB_PATH%
 )
 
-node-red "%~dp0node-red\flow_dang_nhat_minh.json"
+where node-red >nul 2>nul
+if errorlevel 1 (
+    echo [ERROR] Khong tim thay lenh node-red.
+    echo Cai Node-RED bang lenh: npm install -g node-red
+    echo Sau khi cai dat, hay mo lai terminal va chay lai file nay.
+    exit /b 1
+)
+
+call node-red "%~dp0node-red\flow_dang_nhat_minh.json"
