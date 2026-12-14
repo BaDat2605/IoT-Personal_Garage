@@ -3,6 +3,7 @@
 .env.*
 !.env.example
 *.local
+/code/personalGarage/personalGarage_secrets.h
 
 # Local SQLite database & runtime files
 database/*.db

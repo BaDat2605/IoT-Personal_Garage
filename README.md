@@ -16,3 +16,7 @@
 ## 3. Chạy Node-RED
 - Cài Node.js và npm, sau đó cài Node-RED bằng `npm install -g node-red`.
 - Chạy `start_nodered.cmd` để nạp flow. Nếu vừa cài Node-RED mà Windows chưa nhận lệnh, hãy mở terminal mới rồi chạy lại.
+
+## 4. Cấu hình Wi-Fi cho ESP8266
+- Thông tin Wi-Fi nằm trong `code/personalGarage/personalGarage_secrets.h`, là file local được Git bỏ qua.
+- Khi clone project mới, sao chép `code/personalGarage/personalGarage_secrets.example.h` thành `code/personalGarage/personalGarage_secrets.h` rồi điền SSID và mật khẩu thật. Không commit file secrets.

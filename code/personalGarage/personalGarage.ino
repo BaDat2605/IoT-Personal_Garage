@@ -5,20 +5,22 @@
 #include <LiquidCrystal_I2C.h>
 #include <BH1750.h>
 #include <time.h>
+#include <ArduinoJson.h>
+#include "personalGarage_secrets.h"
 
 // ================== 1. CẤU HÌNH WIFI & MQTT ==================
-const char* ssid        = "Hai Wifi";
-const char* password    = "H2003dat"; // <-- Điền mật khẩu Wi-Fi vào đây
+const char* ssid        = WIFI_SSID;
+const char* password    = WIFI_PASSWORD;
 const char* mqtt_server = "broker.hivemq.com";
 const int   mqtt_port   = 1883;
 
 // Các Topic MQTT
-const char* TOPIC_BARRIER_CMD    = "24C07_23_PrivateParkingLot/barrier/cmd";
+const char* TOPIC_BARRIER_CMD = "tram/ctrl/servo";
+const char* TOPIC_LED_CMD     = "tram/ctrl/led";
+const char* TOPIC_IR_STATUS   = "tram/sensor/ir";
+const char* TOPIC_LUX_STATUS  = "tram/sensor/lux";
 const char* TOPIC_BARRIER_STATUS = "24C07_23_PrivateParkingLot/barrier/status";
-const char* TOPIC_LED_CMD        = "24C07_23_PrivateParkingLot/led/cmd";
 const char* TOPIC_LED_STATUS     = "24C07_23_PrivateParkingLot/led/status";
-const char* TOPIC_IR_STATUS      = "24C07_23_PrivateParkingLot/ir/status";
-const char* TOPIC_LUX_STATUS     = "24C07_23_PrivateParkingLot/lux/status";
 const char* TOPIC_SUN_LEVEL      = "24C07_23_PrivateParkingLot/lux/level";
 const char* TOPIC_ALERT          = "24C07_23_PrivateParkingLot/alert";
 
@@ -90,6 +92,22 @@ void setRGB(bool r, bool g, bool b) {
     digitalWrite(PIN_LED_G, g ? HIGH : LOW);
     digitalWrite(PIN_LED_B, b ? HIGH : LOW);
   }
+}
+
+void publishIrStatus(int irState) {
+  StaticJsonDocument<32> doc;
+  doc["ir"] = irState;
+  String payload;
+  serializeJson(doc, payload);
+  client.publish(TOPIC_IR_STATUS, payload.c_str());
+}
+
+void publishLuxStatus(float lux) {
+  StaticJsonDocument<48> doc;
+  doc["lux"] = lux;
+  String payload;
+  serializeJson(doc, payload);
+  client.publish(TOPIC_LUX_STATUS, payload.c_str());
 }
 
 // ================== HÀM QUAY SERVO MƯỢT TỚI GÓC CHỈ ĐỊNH ==================
@@ -168,29 +186,38 @@ void updateDisplay(float lux) {
   } 
   else if (lcdMode == 2) {
     lcd.setCursor(0, 0);
-    lcd.print("CHU NHA:");
+    lcd.print("24127023-PVBDAT");
     lcd.setCursor(0, 1);
-    lcd.print("PVBDAT");
+    lcd.print("24127077-DNMINH");
   }
 }
 
 // ================== NHẬN LỆNH TỪ MQTT ==================
 void mqttCallback(char* topic, byte* payload, unsigned int length) {
-  String msg = "";
-  for (unsigned int i = 0; i < length; i++) {
-    msg += (char)payload[i];
+  StaticJsonDocument<128> doc;
+  DeserializationError error = deserializeJson(doc, payload, length);
+  if (error) {
+    Serial.print("[MQTT] JSON khong hop le: ");
+    Serial.println(error.c_str());
+    return;
   }
-  msg.trim();
-  msg.toUpperCase();
 
   Serial.print("[MQTT IN] ");
   Serial.print(topic);
   Serial.print(" -> ");
-  Serial.println(msg);
+  serializeJson(doc, Serial);
+  Serial.println();
 
-  // 1. Điều khiển Servo Barie (Chỉ mở khi LED đang XANH)
-  if (String(topic) == TOPIC_BARRIER_CMD) {
-    if (msg == "OPEN" || msg == "1" || msg == "TRUE" || msg.indexOf("90") != -1) {
+  String topicName(topic);
+
+  if (topicName == TOPIC_BARRIER_CMD) {
+    if (!doc["servo"].is<int>()) {
+      Serial.println("[MQTT] Thieu truong servo hop le.");
+      return;
+    }
+
+    int angle = doc["servo"];
+    if (angle == SERVO_OPEN_ANGLE) {
       if (isLedRed) {
         Serial.println("[BARRIER] TU CHOI MO! Den dang DO (PARK).");
         client.publish(TOPIC_ALERT, "BLOCKED_LED_RED");
@@ -200,27 +227,28 @@ void mqttCallback(char* topic, byte* payload, unsigned int length) {
         client.publish(TOPIC_BARRIER_STATUS, "1");
         Serial.println("[BARRIER] OPEN -> 90 do");
       }
-    } 
-    else if (msg == "CLOSE" || msg == "0" || msg == "FALSE") {
+    } else if (angle == SERVO_CLOSE_ANGLE) {
       setBarrierAngle(SERVO_CLOSE_ANGLE);
       client.publish(TOPIC_BARRIER_STATUS, "0");
       Serial.println("[BARRIER] CLOSE -> 0 do");
+    } else {
+      Serial.println("[MQTT] Goc servo chi ho tro 0 hoac 90.");
     }
-  }
-
-  // 2. Điều khiển LED RGB: PARK (1) = Đỏ | FREE (0) = Xanh lá
-  if (String(topic) == TOPIC_LED_CMD) {
-    if (msg == "PARK" || msg == "1" || msg == "RED") {
+  } else if (topicName == TOPIC_LED_CMD) {
+    String color = doc["led"] | "";
+    color.toUpperCase();
+    if (color == "RED") {
       isLedRed = true;
       setRGB(true, false, false);
       client.publish(TOPIC_LED_STATUS, "1");
       Serial.println("[LED] PARK -> DO");
-    } 
-    else if (msg == "FREE" || msg == "0" || msg == "GREEN") {
+    } else if (color == "GREEN") {
       isLedRed = false;
       setRGB(false, true, false);
       client.publish(TOPIC_LED_STATUS, "0");
       Serial.println("[LED] FREE -> XANH LA");
+    } else {
+      Serial.println("[MQTT] Mau LED chi ho tro RED hoac GREEN.");
     }
   }
 }
@@ -271,7 +299,7 @@ void reconnectMQTT() {
 
         client.publish(TOPIC_BARRIER_STATUS, currentAngle == SERVO_OPEN_ANGLE ? "1" : "0");
         client.publish(TOPIC_LED_STATUS, isLedRed ? "1" : "0");
-        client.publish(TOPIC_IR_STATUS, "0");
+        publishIrStatus(0);
       } else {
         Serial.print(" THAT BAI (rc=");
         Serial.print(client.state());
@@ -357,7 +385,7 @@ void loop() {
       Serial.println(irState);
 
       if (client.connected()) {
-        client.publish(TOPIC_IR_STATUS, String(irState).c_str());
+        publishIrStatus(irState);
       }
 
       // Bước 0 -> 1: Phát hiện vật thể đi vào vùng cảm biến
@@ -413,7 +441,7 @@ void loop() {
     currentLux = lightMeter.readLightLevel();
 
     if (currentLux >= 0 && client.connected()) {
-      client.publish(TOPIC_LUX_STATUS, String(currentLux, 1).c_str());
+      publishLuxStatus(currentLux);
       client.publish(TOPIC_SUN_LEVEL, getSunLevel(currentLux).c_str());
     }
   }
